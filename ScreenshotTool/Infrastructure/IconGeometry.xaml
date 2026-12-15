@@ -49,6 +49,11 @@
                            M6.1,6.0 L9.9,6.0
                            M8,6.0 L8,10.6"/>
 
+    <PathGeometry x:Key="IconCopy"
+                  Figures="M6,6 L12.8,6 L12.8,12.8 L6,12.8 Z
+                           M10,3.2 L3.2,3.2 L3.2,10 L6,10
+                           M10,3.2 L10,6"/>
+
     <PathGeometry x:Key="IconSettings"
                   Figures="M2,5 L14,5 M2,11 L14,11
                            M4,5 A2,2 0 1 0 8,5 A2,2 0 1 0 4,5

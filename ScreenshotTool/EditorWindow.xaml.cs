@@ -1458,6 +1458,60 @@ public partial class EditorWindow : Window
 
     private void OnCancelClick(object sender, RoutedEventArgs e) => Cancel();
 
+    /// <summary>把当前合成图（含标注）复制进剪贴板，PNG + DIB 双格式兼容所有粘贴目标</summary>
+    private void OnCopyClick(object sender, RoutedEventArgs e)
+    {
+        if (_closed) return;
+        if (_textBox is not null) CommitText();
+
+        try
+        {
+            var data = new DataObject();
+
+            var bs = ToBitmapSource(_composite);
+            data.SetImage(bs);                       // Bitmap / DIB：老式应用都能贴
+            using var png = new System.IO.MemoryStream();
+            _composite.Save(png, ImageFormat.Png);
+            data.SetData("PNG", png);                // PNG：无损，支持透明
+
+            // 剪贴板被别的程序占用时会报错，重试几次
+            for (int i = 0; ; i++)
+            {
+                try { Clipboard.SetDataObject(data, true); break; }
+                catch (COMException) when (i < 4) { Thread.Sleep(60); }
+            }
+            FlashCopied();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("复制图片失败：" + ex.Message, "截图工具",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private static BitmapSource ToBitmapSource(Bitmap bmp)
+    {
+        var rect = new Rectangle(0, 0, bmp.Width, bmp.Height);
+        var d = bmp.LockBits(rect, ImageLockMode.ReadOnly, DPixelFormat.Format32bppArgb);
+        try
+        {
+            var bs = BitmapSource.Create(bmp.Width, bmp.Height, 96, 96,
+                PixelFormats.Bgra32, null, d.Scan0, Math.Abs(d.Stride) * bmp.Height, d.Stride);
+            bs.Freeze();
+            return bs;
+        }
+        finally { bmp.UnlockBits(d); }
+    }
+
+    /// <summary>复制成功的轻提示：按钮短暂变淡再恢复</summary>
+    private void FlashCopied()
+    {
+        CopyBtn.Opacity = 0.4;
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+        t.Tick += (_, _) => { CopyBtn.Opacity = 1; t.Stop(); };
+        t.Start();
+    }
+
     private void Save()
     {
         if (_closed) return;

@@ -156,6 +156,10 @@
                     <Path Data="{StaticResource IconPin}" Style="{StaticResource IconPath}"/>
                 </Button>
                 <Rectangle Width="1" Height="18" Fill="#4A5257" Margin="5,0"/>
+                <Button x:Name="CopyBtn" Style="{StaticResource IconBtn}"
+                        ToolTip="复制图片：进剪贴板，可直接粘贴" Click="OnCopyClick">
+                    <Path Data="{StaticResource IconCopy}" Style="{StaticResource IconPath}"/>
+                </Button>
                 <Button x:Name="SaveBtn" Style="{StaticResource IconBtn}"
                         ToolTip="保存（Enter）" Click="OnSaveClick">
                     <Path Data="{StaticResource IconCheck}" Style="{StaticResource IconPath}"/>
