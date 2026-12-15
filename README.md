@@ -70,9 +70,7 @@ dotnet build ScreenshotTool/ScreenshotTool.csproj -c Release
 发布单文件 exe（自带运行时）：
 
 ```bash
-dotnet publish ScreenshotTool/ScreenshotTool.csproj -c Release -r win-x64 --self-contained true ^
-  -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true ^
-  -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+dotnet publish ScreenshotTool/ScreenshotTool.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
 OCR 模型放在 `ScreenshotTool/Assets/`，作为嵌入资源打进程序集：
