@@ -129,9 +129,8 @@
         <Border x:Name="Toolbar" Background="#F02F3437" CornerRadius="7" Padding="5,4"
                 HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0"
                 Cursor="SizeAll" MouseLeftButtonDown="OnToolbarMouseDown">
-            <!-- 选区很窄时整体等比缩小，保证 ✓ / ✕ 不被窗口裁掉 -->
-            <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
-                <StackPanel Orientation="Horizontal" Background="Transparent">
+            <!-- 选区很窄时按钮保持原大小，自动换行；行高按实际内容计算 -->
+            <WrapPanel x:Name="ToolWrap" Orientation="Horizontal" ItemHeight="28" Background="Transparent">
                 <Button x:Name="PointerBtn" Style="{StaticResource IconBtn}"
                         ToolTip="指针：按住拖动，移动截图位置" Click="OnPointerClick">
                     <Path Data="{StaticResource IconMove}" Style="{StaticResource IconPath}"/>
@@ -165,8 +164,7 @@
                         ToolTip="取消（Esc）" Click="OnCancelClick">
                     <Path Data="{StaticResource IconCross}" Style="{StaticResource IconPath}"/>
                 </Button>
-                </StackPanel>
-            </Viewbox>
+            </WrapPanel>
         </Border>
 
         <!-- 画笔面板：色板 + 粗细 -->

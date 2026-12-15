@@ -101,7 +101,10 @@ public partial class EditorWindow : Window
 
     private WriteableBitmap? _display;
     private RowDefinition? _imgRow;
+    private RowDefinition? _toolRow;
     private ToolbarPlacement _placement;
+    /// <summary>工具条当前实际高度（DIP）。窄选区按钮换行后会高于 ToolbarDip。</summary>
+    private double _toolbarH = ToolbarDip;
     private double _scale = 1.0;
     private bool _drawing;
     private PointF _lastPt;
@@ -149,19 +152,26 @@ public partial class EditorWindow : Window
     {
         var r = _imgPhys;
         var work = GetWorkArea(r);
-        double toolbarPhys = ToolbarDip * _scale;
+        double imgW = r.Width / _scale;
+        double imgH = r.Height / _scale;
+
+        // 窄选区下按钮不缩小而是换行，工具条高度按实际内容算
+        double avail = Math.Max(60, imgW - 8);
+        Toolbar.MaxWidth = avail;
+        Toolbar.Measure(new MSize(avail, double.PositiveInfinity));
+        double toolH = Toolbar.DesiredSize.Height;
+        double toolbarPhys = toolH * _scale;
+        _toolbarH = toolH;
 
         if (work.Bottom - r.Bottom >= toolbarPhys) _placement = ToolbarPlacement.Below;
         else if (r.Top - work.Top >= toolbarPhys) _placement = ToolbarPlacement.Above;
         else _placement = ToolbarPlacement.Below; // 上下都放不下：仍贴下方（允许压任务栏），绝不遮图
 
-        double imgW = r.Width / _scale;
-        double imgH = r.Height / _scale;
-
         RootGrid.RowDefinitions.Clear();
         var imgRow = new RowDefinition { Height = new GridLength(imgH, GridUnitType.Pixel) };
-        var toolRow = new RowDefinition { Height = new GridLength(ToolbarDip, GridUnitType.Pixel) };
+        var toolRow = new RowDefinition { Height = new GridLength(toolH, GridUnitType.Pixel) };
         _imgRow = imgRow;
+        _toolRow = toolRow;
 
         if (_placement == ToolbarPlacement.Below)
         {
@@ -181,9 +191,8 @@ public partial class EditorWindow : Window
 
         ImageHost.Width = imgW;
         ImageHost.Height = imgH;
-        Toolbar.MaxWidth = Math.Max(60, imgW - 8);
         Width = imgW;
-        Height = imgH + ToolbarDip;
+        Height = imgH + toolH;
         Left = r.X / _scale;
         Top = _placement == ToolbarPlacement.Above
             ? (r.Y - toolbarPhys) / _scale
@@ -192,12 +201,23 @@ public partial class EditorWindow : Window
         ClampToolbarHorizontal();
     }
 
+    /// <summary>按当前图宽重测工具条高度并同步行高 / 窗口高度（拖拽缩放中实时调用）</summary>
+    private void UpdateToolbarLayout(double imgW)
+    {
+        double avail = Math.Max(60, imgW - 8);
+        Toolbar.MaxWidth = avail;
+        Toolbar.Measure(new MSize(avail, double.PositiveInfinity));
+        double toolH = Toolbar.DesiredSize.Height;
+        _toolbarH = toolH;
+        if (_toolRow is not null) _toolRow.Height = new GridLength(toolH, GridUnitType.Pixel);
+    }
+
     /// <summary>把 WPF 的 DIP 尺寸再对齐到物理像素，消除舍入误差</summary>
     private void SnapWindow()
     {
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero) return;
-        int toolbarPhys = (int)Math.Round(ToolbarDip * _scale);
+        int toolbarPhys = (int)Math.Round(_toolbarH * _scale);
         int y = _placement == ToolbarPlacement.Above ? _imgPhys.Y - toolbarPhys : _imgPhys.Y;
         NativeMethods.SetWindowPos(hwnd, IntPtr.Zero, _imgPhys.X, y,
             _imgPhys.Width, _imgPhys.Height + toolbarPhys,
@@ -211,7 +231,7 @@ public partial class EditorWindow : Window
         _scale = NativeMethods.GetDpiForWindow(hwnd) / 96.0;
 
         // 物理像素精确对齐选区（消除 DIP 舍入误差）
-        int toolbarPhys = (int)Math.Round(ToolbarDip * _scale);
+        int toolbarPhys = (int)Math.Round(_toolbarH * _scale);
         int x = _imgPhys.X, y = _imgPhys.Y, w = _imgPhys.Width, h = _imgPhys.Height;
         if (_placement == ToolbarPlacement.Above) y -= toolbarPhys;
         h += toolbarPhys;
@@ -565,11 +585,11 @@ public partial class EditorWindow : Window
         if (_imgRow is not null) _imgRow.Height = new GridLength(imgH, GridUnitType.Pixel);
         ImageHost.Width = imgW;
         ImageHost.Height = imgH;
-        Toolbar.MaxWidth = Math.Max(60, imgW - 8);
+        UpdateToolbarLayout(imgW);      // 图宽变了，工具条可能多一行 / 少一行
         Width = imgW;
-        Height = imgH + ToolbarDip;
+        Height = imgH + _toolbarH;
         Left = r.X / _scale;
-        Top = (_placement == ToolbarPlacement.Above ? r.Y - ToolbarDip * _scale : r.Y) / _scale;
+        Top = (_placement == ToolbarPlacement.Above ? r.Y - _toolbarH * _scale : r.Y) / _scale;
     }
 
     private void CommitResize()
@@ -675,7 +695,7 @@ public partial class EditorWindow : Window
         if (hwnd == IntPtr.Zero) return;
         if (!NativeMethods.GetWindowRect(hwnd, out var r)) return;
 
-        int toolbarPhys = (int)Math.Round(ToolbarDip * _scale);
+        int toolbarPhys = (int)Math.Round(_toolbarH * _scale);
         _imgPhys = new Rectangle(r.Left,
             _placement == ToolbarPlacement.Above ? r.Top + toolbarPhys : r.Top,
             r.Right - r.Left,
