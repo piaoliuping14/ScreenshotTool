@@ -145,7 +145,9 @@ public partial class OverlayWindow : Window
 
         if (visible)
         {
+            SetRect(SelBorderShadow, cl, ct, cr - cl, cb - ct);
             SetRect(SelBorder, cl, ct, cr - cl, cb - ct);
+            SelBorderShadow.Visibility = Visibility.Visible;
             SelBorder.Visibility = Visibility.Visible;
 
             // 尺寸标签（物理像素宽 × 高）：优先选区上方，放不下则选区下方
@@ -161,6 +163,7 @@ public partial class OverlayWindow : Window
         }
         else
         {
+            SelBorderShadow.Visibility = Visibility.Collapsed;
             SelBorder.Visibility = Visibility.Collapsed;
             SizeBadge.Visibility = Visibility.Collapsed;
         }
@@ -175,6 +178,7 @@ public partial class OverlayWindow : Window
         SetRect(MaskBottom, 0, 0, 0, 0);
         SetRect(MaskLeft, 0, 0, 0, 0);
         SetRect(MaskRight, 0, 0, 0, 0);
+        SelBorderShadow.Visibility = Visibility.Collapsed;
         SelBorder.Visibility = Visibility.Collapsed;
         SizeBadge.Visibility = Visibility.Collapsed;
     }

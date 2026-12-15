@@ -123,15 +123,51 @@ public partial class MainWindow : Window
             // 遮罩流程结束（UI 线程回调）：进入编辑器或取消（大纲 3.3）
             if (result is Rectangle rect)
             {
-                var editor = new EditorWindow(capture, rect);
+                // 冻结层：编辑期间整屏保持截图那一刻的画面，外面不会被误点/被视频改掉
+                var monitors = CaptureService.EnumerateMonitors();
+                int cx = rect.X + rect.Width / 2, cy = rect.Y + rect.Height / 2;
+                var monitor = monitors.FirstOrDefault(m =>
+                    cx >= m.PhysX && cx < m.PhysX + m.PhysW &&
+                    cy >= m.PhysY && cy < m.PhysY + m.PhysH) ?? monitors[0];
+
+                var backdrop = new BackdropWindow(capture, monitor);
+                backdrop.Show();
+
+                EditorWindow editor;
+                try
+                {
+                    editor = new EditorWindow(capture, rect);
+                }
+                catch
+                {
+                    // 编辑器起不来就立刻撤掉冻结层，避免整屏被一张点不动的图挡住
+                    backdrop.Close();
+                    RestoreAfterCapture();
+                    capture.Dispose();
+                    _capturing = false;
+                    return;
+                }
+
+                void CloseBackdrop()
+                {
+                    try { backdrop.Close(); } catch { /* 已关闭 */ }
+                }
+                // 范围定了就撤掉冻结层：桌面恢复实时、可正常操作，编辑框继续置顶
+                editor.RangeSettled += CloseBackdrop;
                 editor.Saved += path =>
                 {
+                    CloseBackdrop();
                     RestoreAfterCapture();
                     ShowSavedBubble(path);
                 };
-                editor.Cancelled += () => RestoreAfterCapture();
+                editor.Cancelled += () =>
+                {
+                    CloseBackdrop();
+                    RestoreAfterCapture();
+                };
                 editor.Closed += (_, _) =>
                 {
+                    CloseBackdrop();
                     capture.Dispose();
                     _capturing = false;
                 };

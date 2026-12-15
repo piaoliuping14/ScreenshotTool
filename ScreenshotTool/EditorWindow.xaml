@@ -4,15 +4,30 @@
         Title="截图编辑" WindowStyle="None" AllowsTransparency="True"
         Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False"
         Topmost="True" WindowStartupLocation="Manual" UseLayoutRounding="True">
-    <!-- P3 编辑器（大纲 3.3 / 4.3）：选区图像 + 紧贴工具条（三级定位）+ 画笔/橡皮面板 -->
+    <!--
+        编辑器：选区图像 + 紧贴工具条（三级定位）
+        图标全部为自绘单色线条（IconGeometry.xaml），不使用 emoji / 绿红彩色
+    -->
     <Window.Resources>
-        <Style x:Key="ToolBtn" TargetType="Button">
-            <Setter Property="Width" Value="34"/>
+        <Style x:Key="IconPath" TargetType="Path">
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="Stretch" Value="None"/>
+            <Setter Property="Fill" Value="Transparent"/>
+            <Setter Property="StrokeThickness" Value="1.35"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Stroke"
+                    Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+        </Style>
+        <Style x:Key="IconBtn" TargetType="Button">
+            <Setter Property="Width" Value="30"/>
             <Setter Property="Height" Value="26"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Foreground" Value="#ECEFF1"/>
             <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#D5D8DA"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -24,91 +39,203 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="#4A5257"/>
                             </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#3A4045"/>
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="ActionBtn" TargetType="Button" BasedOn="{StaticResource ToolBtn}">
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Opacity" Value="0.82"/>
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="SizeBtn" TargetType="Button" BasedOn="{StaticResource ToolBtn}">
-            <Setter Property="Width" Value="32"/>
+        <Style x:Key="SizeBtn" TargetType="Button" BasedOn="{StaticResource IconBtn}">
+            <Setter Property="Width" Value="34"/>
             <Setter Property="Height" Value="28"/>
+        </Style>
+
+        <!-- 文字输入框：1px 虚线框（和图片选框同一种语言），四边四角都能拉伸，没有右下角标记 -->
+        <Style x:Key="TextInputStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="#8CFFFFFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="CaretBrush" Value="#FFFFFF"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Grid Background="{TemplateBinding Background}">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"/>
+                            <Rectangle Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1"
+                                       StrokeDashArray="2 2" Margin="0.5" SnapsToDevicePixels="True"
+                                       IsHitTestVisible="False"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 面板里的多行文本框：自绘边框，不带右下角缩放标记 -->
+        <Style x:Key="PanelInputStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="#1E2224"/>
+            <Setter Property="BorderBrush" Value="#4A5257"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#D5D8DA"/>
+            <Setter Property="CaretBrush" Value="#D5D8DA"/>
+            <Setter Property="SelectionBrush" Value="#554A5257"/>
+            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3">
+                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                          Margin="{TemplateBinding Padding}"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
-    <!-- 最外层不透明底色：工具条区域为实色底座，与选区图像界限分明（避免透明透视误以为工具条在图内） -->
-    <Border Background="#2F3437" BorderBrush="#8000E5FF" BorderThickness="1">
-        <Grid x:Name="RootGrid">
+    <Grid x:Name="RootGrid">
+        <!-- 图像区：位图 1:1 铺满，虚线边框只描图，不描工具条 -->
+        <Grid x:Name="ImageHost">
             <Image x:Name="EditImage" Stretch="Fill" Cursor="Cross"
                    MouseLeftButtonDown="OnImageMouseDown"
                    MouseMove="OnImageMouseMove"
                    MouseLeftButtonUp="OnImageMouseUp"/>
 
-            <!-- 工具条：选区下方优先，放不下则上方；绝不遮图；拖动工具条可移动窗口 -->
-            <Border x:Name="Toolbar" Background="#F02F3437" CornerRadius="7" Padding="5,4"
-                    HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0"
-                    Cursor="SizeAll" MouseLeftButtonDown="OnToolbarMouseDown">
+            <!-- 双色虚线：白线 + 错位黑线，深浅背景都看得见 -->
+            <Rectangle x:Name="ImageBorderShadow" IsHitTestVisible="False"
+                       Stroke="#66000000" StrokeThickness="1"
+                       StrokeDashArray="3 2" StrokeDashOffset="3"/>
+            <Rectangle x:Name="ImageBorder" IsHitTestVisible="False"
+                       Stroke="#8CFFFFFF" StrokeThickness="1"
+                       StrokeDashArray="3 2"/>
+
+            <!-- 文字输入层：Background 为 null，空白处不拦截鼠标 -->
+            <Canvas x:Name="TextCanvas" ClipToBounds="True"/>
+        </Grid>
+
+        <!-- 工具条：默认贴选区下方，放不下转上方；拖动可移动整个窗口 -->
+        <Border x:Name="Toolbar" Background="#F02F3437" CornerRadius="7" Padding="5,4"
+                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0"
+                Cursor="SizeAll" MouseLeftButtonDown="OnToolbarMouseDown">
+            <!-- 选区很窄时整体等比缩小，保证 ✓ / ✕ 不被窗口裁掉 -->
+            <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
                 <StackPanel Orientation="Horizontal" Background="Transparent">
-                    <Button x:Name="PointerBtn" Style="{StaticResource ToolBtn}" Content="↖"
-                            ToolTip="指针：在图内按住拖动，移动截图位置" Click="OnPointerClick"/>
-                    <Button x:Name="PenBtn" Style="{StaticResource ToolBtn}" Content="🖌"
-                            ToolTip="画笔：颜色 / 粗细" Click="OnPenClick"/>
-                    <Button x:Name="EraserBtn" Style="{StaticResource ToolBtn}" Content="🧽"
-                            ToolTip="橡皮：粗细" Click="OnEraserClick"/>
-                    <Rectangle Width="1" Height="18" Fill="#4A5257" Margin="5,0"/>
-                    <Button x:Name="SaveBtn" Style="{StaticResource ActionBtn}" Content="✓"
-                            Background="#43A047" ToolTip="保存（Enter）" Click="OnSaveClick"/>
-                    <Button x:Name="CancelBtn" Style="{StaticResource ActionBtn}" Content="✕"
-                            Background="#E53935" ToolTip="取消（Esc）" Click="OnCancelClick"/>
+                <Button x:Name="PointerBtn" Style="{StaticResource IconBtn}"
+                        ToolTip="指针：按住拖动，移动截图位置" Click="OnPointerClick">
+                    <Path Data="{StaticResource IconMove}" Style="{StaticResource IconPath}"/>
+                </Button>
+                <Button x:Name="PenBtn" Style="{StaticResource IconBtn}"
+                        ToolTip="画笔：颜色 / 粗细" Click="OnPenClick">
+                    <Path Data="{StaticResource IconPen}" Style="{StaticResource IconPath}"/>
+                </Button>
+                <Button x:Name="EraserBtn" Style="{StaticResource IconBtn}"
+                        ToolTip="橡皮：粗细" Click="OnEraserClick">
+                    <Path Data="{StaticResource IconEraser}" Style="{StaticResource IconPath}"/>
+                </Button>
+                <Button x:Name="TextBtn" Style="{StaticResource IconBtn}"
+                        ToolTip="文字：颜色；拖框移动，拖四边/四角缩放" Click="OnTextClick">
+                    <Path Data="{StaticResource IconText}" Style="{StaticResource IconPath}"/>
+                </Button>
+                <Button x:Name="OcrBtn" Style="{StaticResource IconBtn}"
+                        ToolTip="提取图中文字" Click="OnOcrClick">
+                    <Path Data="{StaticResource IconOcr}" Style="{StaticResource IconPath}"/>
+                </Button>
+                <Button x:Name="PinBtn" Style="{StaticResource IconBtn}"
+                        ToolTip="钉住范围：锁定取景后就放开桌面，可以正常操作电脑" Click="OnPinClick">
+                    <Path Data="{StaticResource IconPin}" Style="{StaticResource IconPath}"/>
+                </Button>
+                <Rectangle Width="1" Height="18" Fill="#4A5257" Margin="5,0"/>
+                <Button x:Name="SaveBtn" Style="{StaticResource IconBtn}"
+                        ToolTip="保存（Enter）" Click="OnSaveClick">
+                    <Path Data="{StaticResource IconCheck}" Style="{StaticResource IconPath}"/>
+                </Button>
+                <Button x:Name="CancelBtn" Style="{StaticResource IconBtn}"
+                        ToolTip="取消（Esc）" Click="OnCancelClick">
+                    <Path Data="{StaticResource IconCross}" Style="{StaticResource IconPath}"/>
+                </Button>
+                </StackPanel>
+            </Viewbox>
+        </Border>
+
+        <!-- 画笔面板：色板 + 粗细 -->
+        <Popup x:Name="PenPopup" PlacementTarget="{Binding ElementName=PenBtn}" Placement="Top"
+               StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
+            <Border Background="#F02F3437" CornerRadius="7" Padding="10,8">
+                <StackPanel>
+                    <UniformGrid x:Name="ColorGrid" Columns="3"/>
+                    <Rectangle Height="1" Fill="#4A5257" Margin="0,8,0,6"/>
+                    <TextBlock Text="粗细" Foreground="#90A4AE" FontSize="10" Margin="2,0,0,4"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="PenS1" Style="{StaticResource SizeBtn}" Tag="2"
+                                Content="●" FontSize="7" Foreground="#D5D8DA" Click="OnPenSizeClick"/>
+                        <Button x:Name="PenS2" Style="{StaticResource SizeBtn}" Tag="4"
+                                Content="●" FontSize="11" Foreground="#D5D8DA" Click="OnPenSizeClick"/>
+                        <Button x:Name="PenS3" Style="{StaticResource SizeBtn}" Tag="8"
+                                Content="●" FontSize="17" Foreground="#D5D8DA" Click="OnPenSizeClick"/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
+        </Popup>
 
-            <!-- 画笔面板：色板 + 粗细 -->
-            <Popup x:Name="PenPopup" PlacementTarget="{Binding ElementName=PenBtn}" Placement="Top"
-                   StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-                <Border Background="#F02F3437" CornerRadius="7" Padding="10,8">
-                    <StackPanel>
-                        <UniformGrid x:Name="ColorGrid" Columns="3"/>
-                        <Rectangle Height="1" Fill="#4A5257" Margin="0,8,0,6"/>
-                        <TextBlock Text="粗细" Foreground="#90A4AE" FontSize="10" Margin="2,0,0,4"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="PenS1" Style="{StaticResource SizeBtn}" Tag="2"
-                                    Content="●" FontSize="7" Click="OnPenSizeClick"/>
-                            <Button x:Name="PenS2" Style="{StaticResource SizeBtn}" Tag="4"
-                                    Content="●" FontSize="11" Click="OnPenSizeClick"/>
-                            <Button x:Name="PenS3" Style="{StaticResource SizeBtn}" Tag="8"
-                                    Content="●" FontSize="17" Click="OnPenSizeClick"/>
-                        </StackPanel>
+        <!-- 橡皮面板：粗细 -->
+        <Popup x:Name="EraserPopup" PlacementTarget="{Binding ElementName=EraserBtn}" Placement="Top"
+               StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
+            <Border Background="#F02F3437" CornerRadius="7" Padding="10,8">
+                <StackPanel>
+                    <TextBlock Text="橡皮粗细" Foreground="#90A4AE" FontSize="10" Margin="2,0,0,4"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="EraS1" Style="{StaticResource SizeBtn}" Tag="10"
+                                Content="●" FontSize="7" Foreground="#D5D8DA" Click="OnEraserSizeClick"/>
+                        <Button x:Name="EraS2" Style="{StaticResource SizeBtn}" Tag="20"
+                                Content="●" FontSize="11" Foreground="#D5D8DA" Click="OnEraserSizeClick"/>
+                        <Button x:Name="EraS3" Style="{StaticResource SizeBtn}" Tag="40"
+                                Content="●" FontSize="17" Foreground="#D5D8DA" Click="OnEraserSizeClick"/>
                     </StackPanel>
-                </Border>
-            </Popup>
+                </StackPanel>
+            </Border>
+        </Popup>
 
-            <!-- 橡皮面板：粗细 -->
-            <Popup x:Name="EraserPopup" PlacementTarget="{Binding ElementName=EraserBtn}" Placement="Top"
-                   StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-                <Border Background="#F02F3437" CornerRadius="7" Padding="10,8">
-                    <StackPanel>
-                        <TextBlock Text="橡皮粗细" Foreground="#90A4AE" FontSize="10" Margin="2,0,0,4"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="EraS1" Style="{StaticResource SizeBtn}" Tag="10"
-                                    Content="●" FontSize="7" Click="OnEraserSizeClick"/>
-                            <Button x:Name="EraS2" Style="{StaticResource SizeBtn}" Tag="20"
-                                    Content="●" FontSize="11" Click="OnEraserSizeClick"/>
-                            <Button x:Name="EraS3" Style="{StaticResource SizeBtn}" Tag="40"
-                                    Content="●" FontSize="17" Click="OnEraserSizeClick"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-            </Popup>
-        </Grid>
-    </Border>
+        <!-- 文字面板：只选颜色，字号靠拖右下角 -->
+        <Popup x:Name="TextPopup" PlacementTarget="{Binding ElementName=TextBtn}" Placement="Top"
+               StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
+            <Border Background="#F02F3437" CornerRadius="7" Padding="10,8">
+                <StackPanel>
+                    <TextBlock Text="颜色" Foreground="#90A4AE" FontSize="10" Margin="2,0,0,4"/>
+                    <UniformGrid x:Name="TextColorGrid" Columns="6"/>
+                    <TextBlock Text="拖框内移动，拖四边/四角缩放" Foreground="#90A4AE" FontSize="10" Margin="2,6,0,0"/>
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <!-- 识别结果：可编辑，复制到剪贴板 -->
+        <Popup x:Name="OcrPopup" PlacementTarget="{Binding ElementName=OcrBtn}" Placement="Top"
+               StaysOpen="True" AllowsTransparency="True" PopupAnimation="Fade">
+            <Border Background="#F02F3437" CornerRadius="7" Padding="10,8">
+                <StackPanel>
+                    <Grid Margin="2,0,0,6">
+                        <TextBlock x:Name="OcrTitle" Text="识别结果" Foreground="#90A4AE"
+                                   FontSize="10" VerticalAlignment="Center"/>
+                        <Button x:Name="OcrCopyBtn" Style="{StaticResource SizeBtn}"
+                                Content="复制" FontSize="11" HorizontalAlignment="Right"
+                                Click="OnOcrCopyClick"/>
+                    </Grid>
+                    <TextBox x:Name="OcrTextBox" Style="{StaticResource PanelInputStyle}"
+                             Width="330" Height="190" AcceptsReturn="True" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
 </Window>
+

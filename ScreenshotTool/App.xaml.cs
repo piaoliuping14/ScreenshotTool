@@ -78,6 +78,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        TesseractOcr.Shutdown();
         _activateEvent?.Dispose();
         if (_ownsMutex)
         {

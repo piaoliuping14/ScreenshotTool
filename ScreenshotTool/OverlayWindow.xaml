@@ -13,7 +13,11 @@
         <Rectangle x:Name="MaskBottom" Fill="#8C000000"/>
         <Rectangle x:Name="MaskLeft" Fill="#8C000000"/>
         <Rectangle x:Name="MaskRight" Fill="#8C000000"/>
-        <Rectangle x:Name="SelBorder" Stroke="#00E5FF" StrokeThickness="1.5" Visibility="Collapsed"/>
+        <!-- 选区边框：白 + 错位黑的双色虚线，任意底色都清晰 -->
+        <Rectangle x:Name="SelBorderShadow" Stroke="#80000000" StrokeThickness="1"
+                   StrokeDashArray="3 2" StrokeDashOffset="3" Visibility="Collapsed"/>
+        <Rectangle x:Name="SelBorder" Stroke="#FFFFFF" StrokeThickness="1"
+                   StrokeDashArray="3 2" Visibility="Collapsed"/>
         <Border x:Name="SizeBadge" Background="#F0202529" CornerRadius="4" Padding="9,4"
                 Visibility="Collapsed">
             <TextBlock x:Name="SizeText" Foreground="White" FontSize="12.5"/>
