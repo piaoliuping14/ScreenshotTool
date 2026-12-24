@@ -45,7 +45,7 @@
 
 ## 下载
 
-前往 [Releases](https://github.com/piaoliuping14/ScreenshotTool/releases/latest) 下载 `ScreenshotTool.exe`（单文件版，约 179 MB，已内置运行时和 OCR 模型）。
+前往 [Releases](https://github.com/piaoliuping14/ScreenshotTool/releases/latest) 下载 `ScreenshotTool.exe`（单文件版，约 100 MB，已内置运行时和 OCR 模型）。
 
 保存到任意文件夹（如 `桌面` 或 `D:\工具\`）双击即可使用，无需安装；删除文件即卸载。
 
@@ -54,7 +54,7 @@
 > - 通用方法：在任意 GitHub 下载链接前加 `https://ghfast.top/` 前缀即可加速（第三方公益代理，失效时可换 `https://gh-proxy.com/`）
 > - 也可用多线程下载工具（IDM / Free Download Manager）下载原始链接
 
-体积说明：v0.2.0 换用了精度更高的 PP-OCRv4 服务版识别模型（约 86 MB），所以比 v0.1.0 大了不少。模型全部打进 exe，运行时释放到 `%LOCALAPPDATA%\ScreenshotTool\`。
+体积说明：v0.2.1 起 OCR 模型转为 fp16 半精度（rec 43 MB / det 2.3 MB），识别结果与原 fp32 服务版逐字符一致，exe 从 179 MB 瘦身到约 100 MB。模型全部打进 exe，运行时释放到 `%LOCALAPPDATA%\ScreenshotTool\`。
 
 ## 运行环境
 
@@ -77,8 +77,8 @@ OCR 模型放在 `ScreenshotTool/Assets/`，作为嵌入资源打进程序集：
 
 | 文件 | 用途 | 大小 |
 | --- | --- | --- |
-| `ppocr_det.onnx` | PP-OCRv4 文字检测 | 4.5 MB |
-| `ppocr_rec.onnx` | PP-OCRv4 文字识别 | 86 MB |
+| `ppocr_det.onnx` | PP-OCRv4 文字检测（fp16） | 2.3 MB |
+| `ppocr_rec.onnx` | PP-OCRv4 文字识别服务版（fp16） | 43 MB |
 | `ppocr_keys.txt` | 识别字典（6623 字） | 26 KB |
 | `eng.traineddata` | Tesseract 英文兜底模型 | 3.9 MB |
 
@@ -91,6 +91,11 @@ OCR 模型放在 `ScreenshotTool/Assets/`，作为嵌入资源打进程序集：
 5. ⚙ 设置：自定义保存位置、绑定截图快捷键
 
 ## 更新日志
+
+### v0.2.1
+
+- OCR 模型 fp16 半精度化：exe 从 179 MB 压缩到约 100 MB，识别结果与原版逐字符一致
+- fp16 检测框精度略升，代码截图识别质量同步提升（下划线、循环语句识别更准）
 
 ### v0.2.0
 

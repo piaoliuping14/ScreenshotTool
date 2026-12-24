@@ -12,9 +12,11 @@
     <AssemblyName>ScreenshotTool</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <AssemblyTitle>截图工具</AssemblyTitle>
     <Product>ScreenshotTool</Product>
+    <!-- 只带中英文资源，其余语言卫星程序集不打包 -->
+    <SatelliteResourceLanguages>zh-Hans;en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,7 +29,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- PP-OCRv4 模型 + 字典；eng.traineddata 兜底。全部打进程序集，运行时释放到本地目录 -->
+    <!-- PP-OCRv4 模型（fp16 量化：rec 43MB / det 2.3MB，识别结果与 fp32 逐字符一致）+ 字典；
+         eng.traineddata 兜底。全部打进程序集，运行时释放到本地目录 -->
     <EmbeddedResource Include="Assets\ppocr_det.onnx" />
     <EmbeddedResource Include="Assets\ppocr_rec.onnx" />
     <EmbeddedResource Include="Assets\ppocr_keys.txt" />
