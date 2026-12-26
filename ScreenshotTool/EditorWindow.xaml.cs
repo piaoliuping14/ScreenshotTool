@@ -546,9 +546,11 @@ public partial class EditorWindow : Window
     /// </summary>
     private void ApplyResize(Rectangle r)
     {
-        LiveResize(r);
+        // 先更新内容再动几何：若先 SetWindowPos，WPF/DWM 会把旧位图按新窗口尺寸
+        // 错误拉伸渲染一帧，体感就是内容跳一下
         if (!_rangeLocked && _dragBase is not null)
             PreviewRecrop(_dragRect, r, _dragBase);
+        LiveResize(r);
     }
 
     /// <summary>
@@ -612,6 +614,7 @@ public partial class EditorWindow : Window
         ImageHost.Width = imgW;
         ImageHost.Height = imgH;
         UpdateToolbarLayout(imgW);      // 图宽变了，工具条可能多一行 / 少一行
+        UpdateLayout();                 // 强制同步布局：SetWindowPos 生效时视觉树必须已是新尺寸
         SnapWindow();                   // 物理像素直设窗口位置与尺寸，消除 DIP 舍入抖动
     }
 
