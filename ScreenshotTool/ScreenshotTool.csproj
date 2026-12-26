@@ -29,8 +29,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- PP-OCRv4 模型（fp16 量化：rec 43MB / det 2.3MB，识别结果与 fp32 逐字符一致）+ 字典；
-         eng.traineddata 兜底。全部打进程序集，运行时释放到本地目录 -->
+    <!-- PP-OCRv4 模型 + 字典：rec 为 fp16 半精度（43MB，识别与 fp32 一致）；
+         det 保持 fp32（fp16 会让代码场景检测框退化）。eng.traineddata 兜底。全部打进程序集，运行时释放到本地目录 -->
     <EmbeddedResource Include="Assets\ppocr_det.onnx" />
     <EmbeddedResource Include="Assets\ppocr_rec.onnx" />
     <EmbeddedResource Include="Assets\ppocr_keys.txt" />

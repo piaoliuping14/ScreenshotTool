@@ -188,6 +188,7 @@ public partial class EditorWindow : Window
             Grid.SetRow(ImageHost, 1);
         }
         Toolbar.VerticalAlignment = VerticalAlignment.Center;
+        _lastFlipW = -1000;   // 全量重排后重新武装工具条换行迟滞
 
         ImageHost.Width = imgW;
         ImageHost.Height = imgH;
@@ -201,13 +202,36 @@ public partial class EditorWindow : Window
         ClampToolbarHorizontal();
     }
 
-    /// <summary>按当前图宽重测工具条高度并同步行高 / 窗口高度（拖拽缩放中实时调用）</summary>
+    /// <summary>按当前图宽重测工具条高度并同步行高（拖拽缩放中实时调用）。
+    /// 图宽贴着换行临界值时，行数会逐帧翻转导致窗口高度跳动；加 24px 迟滞抑制。</summary>
+    private double _lastFlipW = -1000;   // 上次行数真正翻转时的图宽（物理 px）
+
     private void UpdateToolbarLayout(double imgW)
     {
         double avail = Math.Max(60, imgW - 8);
         Toolbar.MaxWidth = avail;
         Toolbar.Measure(new MSize(avail, double.PositiveInfinity));
         double toolH = Toolbar.DesiredSize.Height;
+
+        if (Math.Abs(toolH - _toolbarH) >= 0.5)
+        {
+            // 行数要变：若距上次翻转点太近，说明在临界值附近抖，维持原行数
+            if (Math.Abs(imgW - _lastFlipW) < 24)
+            {
+                Toolbar.MaxWidth = Math.Max(60, _lastFlipW - 8);
+                Toolbar.Measure(new MSize(Math.Max(60, _lastFlipW - 8), double.PositiveInfinity));
+                toolH = Toolbar.DesiredSize.Height;
+            }
+            else
+            {
+                _lastFlipW = imgW;
+            }
+        }
+        else
+        {
+            _lastFlipW = -1000;   // 行数稳定后重新武装迟滞
+        }
+
         _toolbarH = toolH;
         if (_toolRow is not null) _toolRow.Height = new GridLength(toolH, GridUnitType.Pixel);
     }
@@ -576,7 +600,9 @@ public partial class EditorWindow : Window
         finally { _composite.UnlockBits(bd); }
     }
 
-    /// <summary>拖动中只改窗口几何；锁定后这里同时是等比缩放的预览</summary>
+    /// <summary>拖动中只改窗口几何；锁定后这里同时是等比缩放的预览。
+    /// 窗口几何走物理像素 SetWindowPos（SnapWindow），不用 WPF 的 DIP 属性——
+    /// 200% DPI 下 DIP 舍入会让内容逐帧 ±1px 漂移，体感就是抖。</summary>
     private void LiveResize(Rectangle r)
     {
         _imgPhys = r;
@@ -586,10 +612,7 @@ public partial class EditorWindow : Window
         ImageHost.Width = imgW;
         ImageHost.Height = imgH;
         UpdateToolbarLayout(imgW);      // 图宽变了，工具条可能多一行 / 少一行
-        Width = imgW;
-        Height = imgH + _toolbarH;
-        Left = r.X / _scale;
-        Top = (_placement == ToolbarPlacement.Above ? r.Y - _toolbarH * _scale : r.Y) / _scale;
+        SnapWindow();                   // 物理像素直设窗口位置与尺寸，消除 DIP 舍入抖动
     }
 
     private void CommitResize()
